@@ -864,6 +864,10 @@ function quickHireMiners() {
   GS.coal -= can * 10; GS.miners += can; GS.jobsPool -= can;
   GS.purchased_miners = (GS.purchased_miners||0) + can;
   saveState(); renderPage();
+  requestAnimationFrame(() => {
+    const btn = document.getElementById('btn-hiremax');
+    if (btn) spawnPop(can, btn);
+  });
 }
 function quickBuyTerritory() {
   const can = Math.floor(GS.coal / 500);
@@ -871,6 +875,10 @@ function quickBuyTerritory() {
   GS.coal -= can * 500; GS.territory += can; GS.jobsPool += can * 20;
   GS.purchased_territory = (GS.purchased_territory||0) + can;
   saveState(); renderPage();
+  requestAnimationFrame(() => {
+    const btn = document.getElementById('btn-buyterr');
+    if (btn) spawnPop(can, btn);
+  });
 }
 
 // ═══════════════════════════════════════════════════════
