@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coal Mine Simulator v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #212121;
+    --panel: #2a2a2a;
+    --panel2: #333333;
+    --border: #4f4f4f;
+    --text: #e0e0e0;
+    --muted: #9e9e9e;
+    --accent: #d4a373;
+    --accent2: #f7d6ad;
+    --green: #4caf50;
+    --red: #f44336;
+    --blue: #2196f3;
+    --gold: #FFD966;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; border-radius: 0 !important; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    min-height: 100vh;
+    image-rendering: pixelated;
+  }
+  h1,h2,h3,h4 { text-transform: uppercase; letter-spacing: 1.5px; }
+
+  /* ── LAYOUT ── */
+  #app { display: flex; min-height: 100vh; }
+  #sidebar {
+    width: 200px; min-width: 200px; background: var(--panel2);
+    border-right: 2px solid var(--border); display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh; overflow: hidden;
+  }
+  #sidebar-header { padding: 16px; text-align: center; border-bottom: 1px solid var(--border); }
+  #sidebar-header h2 { color: var(--accent); font-size: 13px; }
+  #sidebar-header p { color: var(--muted); font-size: 9px; margin-top: 4px; }
+  #nav { padding: 8px; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    color: var(--muted); cursor: pointer; transition: background 0.15s, color 0.15s;
+    font-size: 10px; margin-bottom: 2px; border: 1px solid transparent;
+  }
+  .nav-item:hover { background: var(--accent); color: #000; }
+  .nav-item.active { color: var(--accent2); border-color: var(--border); }
+  .nav-arrow { color: var(--accent); }
+  #main { flex: 1; overflow-y: auto; }
+  #page { padding: 20px; max-width: 860px; margin: 0 auto; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    font-family: 'Press Start 2P', monospace; font-size: 10px;
+    padding: 8px 14px; cursor: pointer; border: none; transition: opacity 0.15s, background 0.15s;
+    text-transform: uppercase; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-accent { background: var(--accent); color: #000; }
+  .btn-accent:hover:not(:disabled) { background: var(--accent2); }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-green:hover:not(:disabled) { opacity: 0.85; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-red:hover:not(:disabled) { opacity: 0.85; }
+  .btn-outline { background: var(--panel2); border: 1px solid var(--border); color: var(--muted); }
+  .btn-outline:hover:not(:disabled) { background: var(--border); color: #fff; }
+  .btn-outline-red { background: var(--panel2); border: 1px solid var(--red); color: var(--red); }
+  .btn-outline-red:hover:not(:disabled) { background: var(--red); color: #fff; }
+  .btn-sm { padding: 6px 10px; font-size: 9px; }
+  .btn-lg { padding: 12px 20px; font-size: 11px; width: 100%; }
+
+  /* ── CARDS ── */
+  .card { background: var(--panel2); border: 1px solid var(--border); padding: 12px; margin-bottom: 10px; }
+  .card-header { border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 10px; }
+  .card-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .card-label { color: var(--muted); font-size: 9px; margin-top: 4px; }
+
+  /* ── BADGE ── */
+  .badge { display: inline-block; padding: 3px 8px; font-size: 9px; font-family: 'Press Start 2P', monospace; }
+  .badge-green { background: var(--green); color: #fff; }
+  .badge-red { background: var(--red); color: #fff; }
+
+  /* ── PROGRESS ── */
+  .progress-bar { background: var(--bg); height: 8px; border: 1px solid var(--border); overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; background: var(--accent); transition: width 0.3s; }
+
+  /* ── GRID ── */
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+
+  /* ── PAGE TITLE ── */
+  .page-title { color: var(--accent); font-size: 14px; text-align: center; margin-bottom: 16px; }
+
+  /* ── STAT BOX ── */
+  .stat-box { background: var(--bg); border: 1px solid var(--border); padding: 10px; text-align: center; }
+  .stat-val { font-size: 14px; color: #fff; }
+  .stat-lbl { font-size: 8px; color: var(--muted); margin-top: 6px; }
+
+  /* ── RESOURCE PANEL ── */
+  .res-card { background: var(--panel); border: 1px solid var(--border); padding: 12px; }
+  .res-icon { font-size: 18px; margin-bottom: 6px; }
+  .res-val { font-size: 13px; color: #fff; }
+  .res-lbl { font-size: 8px; color: var(--muted); margin-top: 4px; }
+
+  /* ── DASHBOARD / HOME ── */
+  #home-page {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; text-align: center; padding: 24px;
+  }
+  #home-page h1 { font-size: 22px; color: #fff; margin-top: 16px; }
+  #home-page p { color: var(--muted); font-size: 9px; margin-top: 6px; margin-bottom: 24px; }
+  .home-img-wrap { position: relative; width: 280px; height: 280px; margin: 0 auto; }
+  .home-img-wrap img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+  .home-buttons { display: flex; flex-direction: column; gap: 10px; width: 240px; }
+
+  @keyframes lanternGlow {
+    0%,100% { filter: drop-shadow(0 0 8px #FFD966) drop-shadow(0 0 16px #FFEA80); }
+    50% { filter: drop-shadow(0 0 14px #FFD966) drop-shadow(0 0 28px #FFEA80); }
+  }
+  @keyframes flicker {
+    0%,100% { opacity: 0.8; transform: scale(1) rotate(0deg); }
+    25% { opacity: 0.6; transform: scale(1.1) rotate(2deg); }
+    50% { opacity: 0.9; transform: scale(0.95) rotate(-1deg); }
+    75% { opacity: 0.7; transform: scale(1.05) rotate(1deg); }
+  }
+  .lantern-svg { animation: lanternGlow 2s ease-in-out infinite; }
+  .lantern-flicker { animation: flicker 3s ease-in-out infinite; }
+
+  /* ── GEM GRID ── */
+  .gem-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .gem-card {
+    background: var(--bg); border: 1px solid var(--border); padding: 8px; font-size: 9px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .gem-name { color: #fff; }
+  .gem-val { color: var(--accent); }
+  .gem-count { color: var(--muted); }
+
+  /* ── MINIGAME CANVAS ── */
+  #minigame-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #game-canvas {
+    border: 2px solid var(--border); background: #1a1a2e;
+    image-rendering: pixelated; display: block; max-width: 100%;
+  }
+  #minigame-hud { display: flex; gap: 16px; font-size: 10px; color: var(--accent); }
+  #minigame-controls { display: flex; gap: 8px; }
+
+  /* ── MOBILE HEADER ── */
+  #mobile-header {
+    display: none; background: var(--panel2); border-bottom: 1px solid var(--border);
+    padding: 10px 16px; align-items: center; gap: 12px;
+  }
+  #menu-btn { background: none; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 4px; }
+  #mobile-sidebar-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 99;
+  }
+  #mobile-sidebar {
+    position: fixed; left: -220px; top: 0; height: 100vh; width: 200px;
+    background: var(--panel2); border-right: 2px solid var(--border); z-index: 100;
+    transition: left 0.2s; display: flex; flex-direction: column; overflow-y: auto;
+  }
+  #mobile-sidebar.open { left: 0; }
+
+  @media (max-width: 700px) {
+    #sidebar { display: none; }
+    #mobile-header { display: flex; }
+    #app { flex-direction: column; }
+    .grid-3 { grid-template-columns: repeat(2,1fr); }
+    .grid-4 { grid-template-columns: repeat(2,1fr); }
+    #game-canvas { width: 100%; height: auto; }
+  }
+  @media (max-width: 420px) {
+    .grid-3 { grid-template-columns: 1fr; }
+    .gem-grid { grid-template-columns: repeat(2,1fr); }
+  }
+
+  /* ── TOAST ── */
+  #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--panel2); border: 1px solid var(--border); padding: 10px 14px;
+    font-size: 9px; min-width: 180px; animation: slideIn 0.2s ease;
+    border-left: 3px solid var(--accent);
+  }
+  .toast.toast-green { border-left-color: var(--green); }
+  .toast.toast-red { border-left-color: var(--red); }
+  @keyframes slideIn { from { transform: translateX(30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* ── TICKER ── */
+  #production-ticker {
+    background: var(--bg); border: 1px solid var(--border); padding: 6px 12px;
+    font-size: 8px; color: var(--muted); min-height: 22px; overflow: hidden; margin-bottom: 10px;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+
+  /* ── POP NUMBER ── */
+  @keyframes popUp {
+    0%   { transform: translateY(0)   scale(0.4); opacity: 1; }
+    20%  { transform: translateY(-12px) scale(1.3); opacity: 1; }
+    60%  { transform: translateY(-36px) scale(1.0); opacity: 1; }
+    100% { transform: translateY(-64px) scale(0.8); opacity: 0; }
+  }
+  @keyframes popSparkle {
+    0%, 100% { text-shadow: 0 0 4px currentColor, 0 0 10px currentColor; }
+    50%       { text-shadow: 0 0 8px currentColor, 0 0 20px currentColor, 0 0 32px #fff; }
+  }
+  .pop-number {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    font-weight: bold;
+    animation: popUp 1.1s ease-out forwards, popSparkle 0.4s ease-in-out infinite;
+    white-space: nowrap;
+  }
+
+  /* ── TUTORIAL ── */
+  #tutorial-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+    z-index: 500; display: flex; align-items: center; justify-content: center;
+    padding: 16px; animation: fadeIn 0.3s ease;
+  }
+  #tutorial-overlay.hidden { display: none; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  #tutorial-box {
+    background: var(--panel2); border: 2px solid var(--accent);
+    max-width: 480px; width: 100%; position: relative;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  #tutorial-header {
+    background: var(--accent); color: #000; padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  #tutorial-header h2 { font-size: 11px; }
+  #tutorial-header span { font-size: 9px; color: rgba(0,0,0,0.6); }
+
+  #tutorial-steps { padding: 0; }
+  .tut-step { display: none; padding: 20px; }
+  .tut-step.active { display: block; }
+
+  .tut-icon { font-size: 28px; margin-bottom: 12px; }
+  .tut-title { color: var(--accent); font-size: 11px; margin-bottom: 10px; }
+  .tut-body { color: var(--muted); font-size: 9px; line-height: 2; }
+  .tut-body b { color: var(--text); }
+
+  .tut-tip {
+    background: var(--bg); border-left: 3px solid var(--accent);
+    padding: 8px 10px; margin-top: 14px; font-size: 8px; color: var(--muted); line-height: 1.8;
+  }
+
+  #tutorial-footer {
+    border-top: 1px solid var(--border); padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  #tutorial-dots { display: flex; gap: 6px; }
+  .tut-dot {
+    width: 8px; height: 8px; background: var(--border);
+    border: 1px solid var(--border); cursor: pointer; transition: background 0.15s;
+  }
+  .tut-dot.active { background: var(--accent); }
+  #tutorial-footer-btns { display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+
+<!-- VERSION BADGE -->
+<div style="position:fixed;top:4px;right:6px;z-index:9999;font-family:'Press Start 2P',monospace;font-size:7px;color:#4f4f4f;pointer-events:none">v2</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+
+
+<!-- TUTORIAL OVERLAY -->
+<div id="tutorial-overlay" class="hidden">
+  <div id="tutorial-box">
+    <div id="tutorial-header">
+      <h2>⛏ How to Play</h2>
+      <span id="tut-step-label">1 / 5</span>
+    </div>
+    <div id="tutorial-steps">
+      <div class="tut-step active">
+        <div class="tut-icon">⛏</div>
+        <div class="tut-title">Welcome to Coal Mine Simulator!</div>
+        <div class="tut-body">This is an <b>idle game</b> — your mine runs automatically and produces <b>coal</b> over time.<br><br>Your goal: build the biggest mining empire possible by hiring workers, expanding territory, and unlocking upgrades.</div>
+        <div class="tut-tip">💡 Idle games keep producing even when you're not clicking!</div>
+      </div>
+      <div class="tut-step">
+        <div class="tut-icon">▶</div>
+        <div class="tut-title">Starting Your Mine</div>
+        <div class="tut-body">On the <b>Dashboard</b>, hit <b>▶ Start</b> to begin production.<br><br>Coal piles up every second based on how many workers you have. Hit <b>💾 Save</b> anytime to keep your progress.</div>
+        <div class="tut-tip">💡 You start with 1 miner. Hire more to produce faster!</div>
+      </div>
+      <div class="tut-step">
+        <div class="tut-icon">👷</div>
+        <div class="tut-title">Workers &amp; Territory</div>
+        <div class="tut-body">Supervisors <b>automatically generate miners</b> every second — but only if there are open <b>job slots</b>.<br><br>Buy <b>Territory</b> with coal to add more job slots. No open slots = no new miners, even with 100 supervisors. Keep buying Territory to keep the pipeline flowing!</div>
+        <div class="tut-tip">💡 If your miners aren't growing, check the Jobs Pool on the Dashboard — it's probably at 0!</div>
+      </div>
+      <div class="tut-step">
+        <div class="tut-icon">💎</div>
+        <div class="tut-title">Gems &amp; Cash</div>
+        <div class="tut-body">Buy the <b>Gem Finder</b> upgrade (50,000 coal + 1 supervisor) to start finding gems.<br><br>Gems fill your <b>Inventory</b>. Sell them all for <b>Cash</b>, which unlocks more powerful upgrades.</div>
+        <div class="tut-tip">💡 Legendary gems are worth hundreds of dollars each!</div>
+      </div>
+      <div class="tut-step">
+        <div class="tut-icon">🎮</div>
+        <div class="tut-title">Minigame Bonus</div>
+        <div class="tut-body">Play the <b>Miner Runner</b> minigame for bonus cash! Jump over obstacles and collect gems as you run.<br><br>Press <b>Space</b>, <b>↑</b>, or <b>tap</b> to jump. Gems go straight into your wallet.</div>
+        <div class="tut-tip">💡 You can replay this tutorial anytime from the Dashboard.</div>
+      </div>
+    </div>
+    <div id="tutorial-footer">
+      <div id="tutorial-dots"></div>
+      <div id="tutorial-footer-btns">
+        <button class="btn btn-outline btn-sm" id="tut-prev-btn" onclick="tutPrev()">← Back</button>
+        <button class="btn btn-accent btn-sm" id="tut-next-btn" onclick="tutNext()">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE SIDEBAR OVERLAY -->
+<div id="mobile-sidebar-overlay" onclick="closeMobileSidebar()"></div>
+<div id="mobile-sidebar">
+  <div id="sidebar-header" style="flex-shrink:0">
+    <h2>Coal Mine</h2>
+    <p>Simulator</p>
+  </div>
+  <div id="mobile-nav" class="p-2" style="padding:8px"></div>
+</div>
+
+<div id="app">
+  <!-- DESKTOP SIDEBAR -->
+  <div id="sidebar">
+    <div id="sidebar-header">
+      <h2>Coal Mine</h2>
+      <p>Simulator</p>
+    </div>
+    <nav id="nav"></nav>
+  </div>
+
+  <div id="main">
+    <!-- MOBILE HEADER -->
+    <div id="mobile-header">
+      <button id="menu-btn" onclick="openMobileSidebar()">☰</button>
+      <span style="color:var(--accent);font-size:11px">Coal Mine Simulator</span>
+    </div>
+    <div id="page"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+const DEFAULT_STATE = {
+  coal: 0, cash: 0,
+  miners: 1, supervisors: 0, shafts: 0, headSup: 0, mines: 0,
+  jobsPool: 20, territory: 1,
+  rental: 0, miningClaim: 0, largeClaim: 0, largeProperty: 0,
+  miningPit: 0, largePit: 0, miningCompound: 0,
+  gems: {
+    common: Array(15).fill(0),
+    rare:   Array(15).fill(0),
+    legend: Array(15).fill(0)
+  },
+  gemStorageCap: 100,
+  upgrades: {
+    hireLevel: 0, hireCost: 500,
+    minerMultLevel: 0, minerMultCost: 1000,
+    storageLevel: 0, storageCost: 100,
+    gemFinderUnlocked: false
+  },
+  isActive: false,
+  lastUpdate: new Date().toISOString()
+};
+
+// Factory so reset always gets deep-cloned fresh arrays
+function freshState() {
+  return {
+    coal: 0, cash: 0,
+    miners: 1, supervisors: 0, shafts: 0, headSup: 0, mines: 0,
+    jobsPool: 20, territory: 1,
+    rental: 0, miningClaim: 0, largeClaim: 0, largeProperty: 0,
+    miningPit: 0, largePit: 0, miningCompound: 0,
+    // Tracks how many of each tier were MANUALLY PURCHASED (drives generation)
+    purchased_miners: 0, purchased_supervisors: 0, purchased_shafts: 0,
+    purchased_headSup: 0, purchased_mines: 0,
+    purchased_rental: 0, purchased_miningClaim: 0, purchased_largeClaim: 0,
+    purchased_largeProperty: 0, purchased_miningPit: 0,
+    purchased_largePit: 0, purchased_miningCompound: 0,
+    gems: {
+      common: Array(15).fill(0),
+      rare:   Array(15).fill(0),
+      legend: Array(15).fill(0)
+    },
+    gemStorageCap: 100,
+    upgrades: {
+      hireLevel: 0, hireCost: 500,
+      minerMultLevel: 0, minerMultCost: 1000,
+      storageLevel: 0, storageCost: 100,
+      gemFinderUnlocked: false
+    },
+    isActive: false,
+    lastUpdate: new Date().toISOString()
+  };
+}
+
+let GS = loadState();
+let currentPage = 'home';
+let gameInterval = null;
+let miniGame = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('coalMineState');
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    const s = JSON.parse(raw);
+    // Ensure gem arrays
+    if (!s.gems) s.gems = {};
+    ['common','rare','legend'].forEach(r => {
+      if (!Array.isArray(s.gems[r])) s.gems[r] = Array(15).fill(0);
+      while (s.gems[r].length < 15) s.gems[r].push(0);
+      s.gems[r] = s.gems[r].map(v => v || 0);
+    });
+    if (!s.upgrades) s.upgrades = { ...DEFAULT_STATE.upgrades };
+    // Ensure purchased_ tracking fields exist for older saves
+    const pFields = ['miners','supervisors','shafts','headSup','mines',
+                     'rental','miningClaim','largeClaim','largeProperty',
+                     'miningPit','largePit','miningCompound','territory'];
+    pFields.forEach(f => { if (s['purchased_'+f] === undefined) s['purchased_'+f] = 0; });
+    return s;
+  } catch(e) { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+}
+
+function saveState() {
+  GS.lastUpdate = new Date().toISOString();
+  localStorage.setItem('coalMineState', JSON.stringify(GS));
+}
+
+// ═══════════════════════════════════════════════════════
+//  POP NUMBER
+// ═══════════════════════════════════════════════════════
+const POP_COLORS = ['#FFD700','#00FFAA','#FF6FFF','#4DFFFF','#FF9500','#ADFF2F'];
+let _popColorIdx = 0;
+
+function spawnPop(amount, anchorEl) {
+  const rect = anchorEl.getBoundingClientRect();
+  const color = POP_COLORS[_popColorIdx % POP_COLORS.length];
+  _popColorIdx++;
+
+  const el = document.createElement('div');
+  el.className = 'pop-number';
+  el.textContent = '+' + fmt(amount);
+  el.style.color = color;
+  // Centre above the card
+  el.style.left = (rect.left + rect.width / 2) + 'px';
+  el.style.top  = (rect.top  + rect.height / 2) + 'px';
+  el.style.transform = 'translateX(-50%)';
+
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+
+// ═══════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════
+function fmt(n) {
+  n = Math.floor(n);
+  if (n < 1000) return n;
+  if (n < 1e6) return (n/1000).toFixed(1)+'k';
+  if (n < 1e9) return (n/1e6).toFixed(1)+'M';
+  return (n/1e9).toFixed(1)+'B';
+}
+
+function toast(msg, type='') {
+  const t = document.createElement('div');
+  t.className = 'toast' + (type ? ' toast-'+type : '');
+  t.textContent = msg;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ═══════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════
+const PAGES = [
+  { id: 'home',      label: 'Home' },
+  { id: 'game',      label: 'Dashboard' },
+  { id: 'workers',   label: 'Workers' },
+  { id: 'territory', label: 'Territory' },
+  { id: 'inventory', label: 'Inventory' },
+  { id: 'upgrades',  label: 'Upgrades' },
+  { id: 'minigame',  label: 'Minigame' },
+];
+
+function buildNav(containerId) {
+  const nav = document.getElementById(containerId);
+  if (!nav) return;
+  nav.innerHTML = PAGES.map(p => `
+    <div class="nav-item ${currentPage===p.id?'active':''}" onclick="navigate('${p.id}')">
+      ${currentPage===p.id ? '<span class="nav-arrow">&gt;</span>' : ''}
+      <span>${p.label}</span>
+    </div>
+  `).join('');
+}
+
+function navigate(page) {
+  if (page === 'minigame' && miniGame) { miniGame.stop(); miniGame = null; }
+  currentPage = page;
+  closeMobileSidebar();
+  buildNav('nav');
+  buildNav('mobile-nav');
+  renderPage();
+}
+
+function openMobileSidebar() {
+  document.getElementById('mobile-sidebar').classList.add('open');
+  document.getElementById('mobile-sidebar-overlay').style.display = 'block';
+}
+function closeMobileSidebar() {
+  document.getElementById('mobile-sidebar').classList.remove('open');
+  document.getElementById('mobile-sidebar-overlay').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════
+//  GAME ENGINE (production tick)
+// ═══════════════════════════════════════════════════════
+const GEM_TYPES = {
+  common: {
+    names: ["Quartz","Amethyst","Garnet","Citrine","Agate","Onyx","Fluorite","Jasper","Tiger's Eye","Aventurine","Hematite","Malachite","Obsidian","Lapis Lazuli","Peridot"],
+    values: [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
+  },
+  rare: {
+    names: ["Topaz","Aquamarine","Spinel","Chrysoberyl","Iolite","Tourmaline","Sunstone","Moonstone","Chrysoprase","Andalusite","Rhodonite","Zoisite","Kunzite","Labradorite","Alexandrite"],
+    values: [38,44,50,56,63,69,75,81,88,94,100,106,113,119,125]
+  },
+  legend: {
+    names: ["Ruby","Emerald","Sapphire","Diamond","Precious Opal","Tanzanite","Morganite","Paraiba Tourmaline","High-Grade Alexandrite","Black Opal","Imperial Topaz","Padparadscha","Blue Garnet","Grandidierite","Jadeite"],
+    values: [375,450,525,600,675,750,825,900,975,1050,1125,1200,1275,1350,1425]
+  }
+};
+
+function totalGems() {
+  if (!GS.gems) return 0;
+  return Object.values(GS.gems).flat().reduce((a,b)=>a+b,0);
+}
+
+function calcProduction() {
+  const minerMult = Math.pow(2, GS.upgrades?.minerMultLevel || 0);
+  const baseRate = (GS.miners || 0) * minerMult;
+  const supBonus = (GS.supervisors || 0) * 5;
+  const shaftBonus = (GS.shafts || 0) * 50;
+  const headBonus = (GS.headSup || 0) * 500;
+  const mineBonus = (GS.mines || 0) * 5000;
+  const terrBonus = (GS.territory || 1) * 0.1;
+  const rentBonus = (GS.rental || 0) * 0.5;
+  const claimBonus = (GS.miningClaim || 0) * 2;
+  const lgClaimBonus = (GS.largeClaim || 0) * 10;
+  const propBonus = (GS.largeProperty || 0) * 50;
+  const pitBonus = (GS.miningPit || 0) * 200;
+  const lgPitBonus = (GS.largePit || 0) * 1000;
+  const compBonus = (GS.miningCompound || 0) * 5000;
+  return baseRate + supBonus + shaftBonus + headBonus + mineBonus
+       + terrBonus + rentBonus + claimBonus + lgClaimBonus + propBonus
+       + pitBonus + lgPitBonus + compBonus;
+}
+
+function tick() {
+  if (!GS.isActive) return;
+  const rate = calcProduction();
+  GS.coal = (GS.coal || 0) + rate;
+
+  // ── WORKER TIER GENERATION ──
+  // Each tier generates the one below it based on its TOTAL count.
+  // Rate: 0.1 per unit per second — so 10 supervisors = 1 miner/sec.
+  // Miners are capped by jobsPool so the pool stays meaningful.
+  const GEN = 0.1;
+
+  if (GS.mines > 0)
+    GS.headSup = (GS.headSup || 0) + GS.mines * GEN;
+
+  if (GS.headSup > 0)
+    GS.shafts = (GS.shafts || 0) + GS.headSup * GEN;
+
+  if (GS.shafts > 0)
+    GS.supervisors = (GS.supervisors || 0) + GS.shafts * GEN;
+
+  if (GS.supervisors > 0) {
+    const newMiners = GS.supervisors * GEN;
+    const canHire   = Math.max(0, GS.jobsPool || 0);
+    const hired     = Math.min(newMiners, canHire);
+    GS.miners   = (GS.miners   || 0) + hired;
+    GS.jobsPool = (GS.jobsPool || 0) - hired;
+  }
+
+  // ── TERRITORY TIER GENERATION ──
+  // Same: each tier generates the one below using total counts at 0.1/s per unit.
+  if (GS.miningCompound > 0)
+    GS.largePit = (GS.largePit || 0) + GS.miningCompound * GEN;
+
+  if (GS.largePit > 0)
+    GS.miningPit = (GS.miningPit || 0) + GS.largePit * GEN;
+
+  if (GS.miningPit > 0)
+    GS.largeProperty = (GS.largeProperty || 0) + GS.miningPit * GEN;
+
+  if (GS.largeProperty > 0)
+    GS.largeClaim = (GS.largeClaim || 0) + GS.largeProperty * GEN;
+
+  if (GS.largeClaim > 0)
+    GS.miningClaim = (GS.miningClaim || 0) + GS.largeClaim * GEN;
+
+  if (GS.miningClaim > 0)
+    GS.rental = (GS.rental || 0) + GS.miningClaim * GEN;
+
+  if (GS.rental > 0) {
+    const newTerr = GS.rental * GEN;
+    GS.territory = (GS.territory || 1) + newTerr;
+    GS.jobsPool  = (GS.jobsPool  || 0) + newTerr * 20;
+  }
+
+  // ── GEM FINDING ──
+  if (GS.upgrades?.gemFinderUnlocked && totalGems() < (GS.gemStorageCap || 100)) {
+    const sup = GS.supervisors || 0;
+    if (sup > 0) {
+      const roll = Math.random();
+      let rarity, idx;
+      if (roll < 0.01 * Math.min(sup / 100, 1)) { rarity = 'legend'; idx = Math.floor(Math.random()*15); }
+      else if (roll < 0.05 * Math.min(sup / 10, 1)) { rarity = 'rare'; idx = Math.floor(Math.random()*15); }
+      else if (roll < 0.15) { rarity = 'common'; idx = Math.floor(Math.random()*15); }
+      if (rarity) {
+        if (!GS.gems[rarity]) GS.gems[rarity] = Array(15).fill(0);
+        GS.gems[rarity][idx]++;
+      }
+    }
+  }
+
+  saveState();
+  if (currentPage === 'game') renderGame();
+}
+
+function startEngine() {
+  if (gameInterval) clearInterval(gameInterval);
+  gameInterval = setInterval(tick, 1000);
+}
+
+startEngine();
+
+// ═══════════════════════════════════════════════════════
+//  PAGE: HOME
+// ═══════════════════════════════════════════════════════
+function renderHome() {
+  return `
+  <div id="home-page">
+    <div class="home-img-wrap">
+      <img src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/68cf20d066acde0d8ad18ccf/8445edc71_file_00000000f69461f59aed124aeb0c34c9.png"
+        alt="Mine entrance" onerror="this.style.display='none'">
+      <div style="position:absolute;top:18%;left:50%;transform:translateX(-50%);width:38px;height:38px">
+        <svg width="100%" height="100%" shape-rendering="crispEdges" viewBox="0 0 64 64" class="lantern-svg lantern-flicker">
+          <rect x="28" y="6" width="8" height="4" fill="#333"/>
+          <rect x="26" y="10" width="12" height="2" fill="#444"/>
+          <rect x="24" y="12" width="16" height="2" fill="#555"/>
+          <rect x="22" y="14" width="20" height="2" fill="#555"/>
+          <rect x="20" y="16" width="24" height="28" fill="#1a1a1a" stroke="#333" stroke-width="2"/>
+          <rect x="26" y="20" width="12" height="20" fill="#997733"/>
+          <rect x="28" y="22" width="8" height="16" fill="#aa8844"/>
+          <rect x="30" y="24" width="4" height="12" fill="#bb9955"/>
+          <rect x="24" y="44" width="16" height="4" fill="#444"/>
+          <rect x="22" y="48" width="20" height="4" fill="#333"/>
+        </svg>
+      </div>
+    </div>
+    <h1>Coal Mine Simulator</h1>
+    <p>A text-based idle game</p>
+    <div class="home-buttons">
+      <button class="btn btn-accent btn-lg" onclick="navigate('game')">▶ Start Game</button>
+      <button class="btn btn-outline btn-lg" onclick="navigate('game')">⬛ Load Game</button>
+      <button class="btn btn-lg" id="quit-btn" style="border:1px solid var(--red);color:var(--red);background:transparent">✕ New Game (Reset)</button>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  PAGE: GAME DASHBOARD
+// ═══════════════════════════════════════════════════════
+function renderGame() {
+  const rate = calcProduction();
+  const gems = totalGems();
+  const cap  = GS.gemStorageCap || 100;
+  const gemPct = Math.min((gems/cap)*100,100);
+
+  document.getElementById('page').innerHTML = `
+  <div>
+    <div class="card-row" style="margin-bottom:16px;flex-wrap:wrap;gap:10px">
+      <div>
+        <h1 style="color:var(--accent);font-size:14px">Mine Control</h1>
+        <p class="card-label" style="margin-top:4px">Manage your industrial empire</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="badge ${GS.isActive?'badge-green':'badge-red'}">${GS.isActive?'Active':'Paused'}</span>
+        <button id="btn-startstop" class="btn btn-sm ${GS.isActive?'btn-red':'btn-green'}">${GS.isActive?'⏸ Pause':'▶ Start'}</button>
+        <button id="btn-save"      class="btn btn-sm btn-outline">💾 Save</button>
+        <button id="btn-reset"     class="btn btn-sm btn-outline-red">↺ Reset</button>
+      </div>
+    </div>
+
+    <div id="production-ticker">⛏ Rate: ${fmt(rate)}/s — Coal: ${fmt(GS.coal)} — Cash: $${fmt(GS.cash)}</div>
+
+    <div class="grid-4" style="margin-bottom:12px">
+      ${resCard('⛏','Coal', fmt(GS.coal),'Primary resource')}
+      ${resCard('💵','Cash', '$'+fmt(GS.cash),'From gem sales')}
+      ${resCard('💎','Gems', gems+' / '+cap,'Storage used')}
+      ${resCard('👷','Workers', fmt(GS.miners),'Active miners')}
+    </div>
+
+    ${GS.upgrades?.gemFinderUnlocked ? `
+    <div class="card" style="margin-bottom:12px">
+      <div style="font-size:9px;color:var(--muted);margin-bottom:4px">Gem Storage (${gems}/${cap})</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${gemPct}%"></div></div>
+    </div>` : ''}
+
+    <div class="grid-3" style="margin-bottom:12px">
+      <div class="card">
+        <div class="card-header"><span style="color:var(--accent)">Production</span></div>
+        <div style="font-size:9px;color:var(--muted);margin-bottom:4px">Coal/sec</div>
+        <div style="color:#fff;font-size:12px">${fmt(rate)}</div>
+        <div style="font-size:9px;color:var(--muted);margin-top:8px">Coal/min</div>
+        <div style="color:#fff">${fmt(rate*60)}</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span style="color:var(--accent)">Workforce</span></div>
+        ${statRow('Miners', GS.miners)}
+        ${statRow('Supervisors', GS.supervisors)}
+        ${statRow('Shafts', GS.shafts)}
+        ${statRow('Head Supers', GS.headSup)}
+        ${statRow('Mines', GS.mines)}
+      </div>
+      <div class="card">
+        <div class="card-header"><span style="color:var(--accent)">Territory</span></div>
+        ${statRow('Territory', GS.territory)}
+        ${statRow('Rental', GS.rental)}
+        ${statRow('Compounds', GS.miningCompound)}
+        ${statRow('Jobs Pool', GS.jobsPool)}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span style="color:var(--accent)">Quick Actions</span></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button id="btn-hiremax"    class="btn btn-accent btn-sm">⛏ Hire Max Miners</button>
+        <button id="btn-buyterr"    class="btn btn-accent btn-sm">🗺 Buy Max Territory</button>
+        <button id="btn-minigame"   class="btn btn-outline btn-sm">🎮 Play Minigame</button>
+        <button id="btn-howtoplay"  class="btn btn-outline btn-sm">? How to Play</button>
+      </div>
+    </div>
+  </div>`;
+
+  // Wire all buttons via addEventListener — no inline onclick needed
+  const wire = (id, fn) => { const el = document.getElementById(id); if(el) el.addEventListener('click', fn); };
+  wire('btn-startstop', toggleActive);
+  wire('btn-save',      doSave);
+  wire('btn-reset',     doReset);
+  wire('btn-hiremax',   quickHireMiners);
+  wire('btn-buyterr',   quickBuyTerritory);
+  wire('btn-minigame',  () => navigate('minigame'));
+  wire('btn-howtoplay', showTutorial);
+}
+
+function resCard(icon, label, val, sub) {
+  return `<div class="res-card">
+    <div class="res-icon">${icon}</div>
+    <div class="res-val">${val}</div>
+    <div class="res-lbl">${label}</div>
+    <div class="res-lbl">${sub}</div>
+  </div>`;
+}
+function statRow(label, val) {
+  return `<div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:4px">
+    <span style="color:var(--muted)">${label}</span>
+    <span style="color:#fff">${fmt(val||0)}</span>
+  </div>`;
+}
+
+function toggleActive() {
+  GS.isActive = !GS.isActive;
+  saveState();
+  renderPage();
+  toast(GS.isActive ? 'Mine started!' : 'Mine paused.', GS.isActive?'green':'');
+}
+function doSave() { saveState(); toast('Game saved!','green'); }
+function doReset() {
+  // Build modal manually and attach listeners via JS (no inline onclick)
+  let old = document.getElementById('reset-overlay');
+  if (old) old.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'reset-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+
+  const box = document.createElement('div');
+  box.style.cssText = "background:#333;border:2px solid #f44336;max-width:320px;width:100%;padding:24px;font-family:'Press Start 2P',monospace";
+
+  const title = document.createElement('div');
+  title.style.cssText = 'color:#f44336;font-size:11px;margin-bottom:12px;text-transform:uppercase';
+  title.textContent = 'Reset Game?';
+
+  const msg = document.createElement('div');
+  msg.style.cssText = 'color:#9e9e9e;font-size:9px;line-height:2;margin-bottom:20px';
+  msg.textContent = 'This wipes ALL progress — coal, workers, territory, gems, upgrades. Cannot be undone.';
+
+  const btnRow = document.createElement('div');
+  btnRow.style.cssText = 'display:flex;gap:8px';
+
+  const yesBtn = document.createElement('button');
+  yesBtn.style.cssText = "flex:1;font-family:'Press Start 2P',monospace;font-size:9px;padding:8px;background:#f44336;color:#fff;border:none;cursor:pointer;text-transform:uppercase";
+  yesBtn.textContent = '✓ Yes, Reset';
+
+  const noBtn = document.createElement('button');
+  noBtn.style.cssText = "flex:1;font-family:'Press Start 2P',monospace;font-size:9px;padding:8px;background:#333;color:#9e9e9e;border:1px solid #4f4f4f;cursor:pointer;text-transform:uppercase";
+  noBtn.textContent = '✕ Cancel';
+
+  yesBtn.addEventListener('click', function() {
+    overlay.remove();
+    localStorage.clear();
+    GS = freshState();
+    saveState();
+    renderPage();
+    buildNav('nav');
+    buildNav('mobile-nav');
+    toast('Game reset!', 'red');
+  });
+
+  noBtn.addEventListener('click', function() {
+    overlay.remove();
+  });
+
+  btnRow.appendChild(yesBtn);
+  btnRow.appendChild(noBtn);
+  box.appendChild(title);
+  box.appendChild(msg);
+  box.appendChild(btnRow);
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+}
+
+function quickHireMiners() {
+  const can = Math.min(Math.floor(GS.coal/10), GS.jobsPool||0);
+  if (can <= 0) { toast('Not enough coal or job slots!','red'); return; }
+  GS.coal -= can * 10; GS.miners += can; GS.jobsPool -= can;
+  GS.purchased_miners = (GS.purchased_miners||0) + can;
+  saveState(); renderPage();
+}
+function quickBuyTerritory() {
+  const can = Math.floor(GS.coal / 500);
+  if (can <= 0) { toast('Need 500 coal!','red'); return; }
+  GS.coal -= can * 500; GS.territory += can; GS.jobsPool += can * 20;
+  GS.purchased_territory = (GS.purchased_territory||0) + can;
+  saveState(); renderPage();
+}
+
+// ═══════════════════════════════════════════════════════
+//  PAGE: WORKERS
+// ═══════════════════════════════════════════════════════
+function renderWorkers() {
+  const tiers = [
+    { name:'Miners',      count:GS.miners,     cost:10,  from:'coal',       action:'Hire',    show:true,                       canBuy:()=>Math.min(Math.floor(GS.coal/10), GS.jobsPool||0) },
+    { name:'Supervisors', count:GS.supervisors,cost:500, from:'miners',     action:'Promote', show:(GS.miners||0)>=100,        canBuy:()=>Math.floor(GS.miners/500) },
+    { name:'Shafts',      count:GS.shafts,     cost:50,  from:'supervisors',action:'Build',   show:(GS.supervisors||0)>=10,    canBuy:()=>Math.floor(GS.supervisors/50) },
+    { name:'Head Supers', count:GS.headSup,    cost:50,  from:'shafts',     action:'Promote', show:(GS.shafts||0)>=10,         canBuy:()=>Math.floor(GS.shafts/50) },
+    { name:'Mines',       count:GS.mines,      cost:50,  from:'headSup',    action:'Build',   show:(GS.headSup||0)>=10,        canBuy:()=>Math.floor(GS.headSup/50) },
+  ];
+  return `
+  <h1 class="page-title">Workforce</h1>
+  ${tiers.filter(t=>t.show).map(t=>{
+    const can = t.canBuy();
+    return `<div class="card card-row" id="worker-card-${t.name.replace(/ /g,'-')}">
+      <div style="flex:1">
+        <div class="card-row">
+          <span style="font-size:11px;color:#fff">${t.name}</span>
+          <span style="font-size:13px;color:#fff;font-weight:bold">${fmt(t.count||0)}</span>
+        </div>
+        <div class="card-label">Cost: ${t.cost} ${t.from}</div>
+      </div>
+      <button class="btn btn-accent btn-sm" onclick="workerAction('${t.name}')" ${can<=0?'disabled':''}>
+        ${t.action} (${fmt(can)})
+      </button>
+    </div>`;
+  }).join('')}`;
+}
+
+function workerAction(name) {
+  const actions = {
+    'Miners': ()=>{
+      const can = Math.min(Math.floor(GS.coal/10), GS.jobsPool||0);
+      if(can<=0) { toast('Not enough coal or job slots!','red'); return {amount:0}; }
+      GS.coal -= can*10; GS.miners += can; GS.jobsPool -= can;
+      GS.purchased_miners = (GS.purchased_miners||0) + can;
+      return {amount: can};
+    },
+    'Supervisors': ()=>{
+      const can = Math.floor(GS.miners/500);
+      if(can<=0) { toast('Need 500 miners!','red'); return {amount:0}; }
+      GS.miners -= can*500; GS.supervisors += can;
+      GS.purchased_supervisors = (GS.purchased_supervisors||0) + can;
+      return {amount: can};
+    },
+    'Shafts': ()=>{
+      const can = Math.floor(GS.supervisors/50);
+      if(can<=0) { toast('Need 50 supervisors!','red'); return {amount:0}; }
+      GS.supervisors -= can*50; GS.shafts += can;
+      GS.purchased_shafts = (GS.purchased_shafts||0) + can;
+      return {amount: can};
+    },
+    'Head Supers': ()=>{
+      const can = Math.floor(GS.shafts/50);
+      if(can<=0) { toast('Need 50 shafts!','red'); return {amount:0}; }
+      GS.shafts -= can*50; GS.headSup += can;
+      GS.purchased_headSup = (GS.purchased_headSup||0) + can;
+      return {amount: can};
+    },
+    'Mines': ()=>{
+      const can = Math.floor(GS.headSup/50);
+      if(can<=0) { toast('Need 50 head supers!','red'); return {amount:0}; }
+      GS.headSup -= can*50; GS.mines += can;
+      GS.purchased_mines = (GS.purchased_mines||0) + can;
+      return {amount: can};
+    },
+  };
+  if (actions[name]) {
+    const result = actions[name]();
+    if (result && result.amount > 0) {
+      saveState();
+      renderPage();
+      // After renderPage the card has a new DOM node — find it and pop
+      requestAnimationFrame(() => {
+        const card = document.getElementById('worker-card-' + name.replace(/ /g, '-'));
+        if (card) spawnPop(result.amount, card);
+      });
+    } else {
+      saveState();
+      renderPage();
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  PAGE: TERRITORY
+// ═══════════════════════════════════════════════════════
+function renderTerritory() {
+  const tiers = [
+    { name:'Territory',     key:'territory',     cost:500,currency:'coal',        show:true,                          canBuy:()=>Math.floor(GS.coal/500) },
+    { name:'Rental',        key:'rental',        cost:50, currency:'territory',   show:(GS.territory||0)>=10,         canBuy:()=>Math.floor(GS.territory/50) },
+    { name:'Mining Claim',  key:'miningClaim',   cost:50, currency:'rental',      show:(GS.rental||0)>=10,            canBuy:()=>Math.floor(GS.rental/50) },
+    { name:'Large Claim',   key:'largeClaim',    cost:50, currency:'miningClaim', show:(GS.miningClaim||0)>=10,       canBuy:()=>Math.floor(GS.miningClaim/50) },
+    { name:'Large Prop',    key:'largeProperty', cost:50, currency:'largeClaim',  show:(GS.largeClaim||0)>=10,        canBuy:()=>Math.floor(GS.largeClaim/50) },
+    { name:'Mining Pit',    key:'miningPit',     cost:50, currency:'largeProperty',show:(GS.largeProperty||0)>=10,   canBuy:()=>Math.floor(GS.largeProperty/50) },
+    { name:'Large Pit',     key:'largePit',      cost:50, currency:'miningPit',   show:(GS.miningPit||0)>=10,         canBuy:()=>Math.floor(GS.miningPit/50) },
+    { name:'Compound',      key:'miningCompound',cost:50, currency:'largePit',    show:(GS.largePit||0)>=10,          canBuy:()=>Math.floor(GS.largePit/50) },
+  ];
+  return `
+  <h1 class="page-title">Territory</h1>
+  ${tiers.filter(t=>t.show).map(t=>{
+    const can = t.canBuy();
+    return `<div class="card card-row" id="terr-card-${t.key}">
+      <div style="flex:1">
+        <div class="card-row">
+          <span style="font-size:11px;color:#fff">${t.name}</span>
+          <span style="font-size:13px;color:#fff;font-weight:bold">${fmt(GS[t.key]||0)}</span>
+        </div>
+        <div class="card-label">Cost: ${t.cost} ${t.currency}</div>
+      </div>
+      <button class="btn btn-accent btn-sm" onclick="buyTerritory('${t.name}','${t.key}','${t.currency}',${t.cost})" ${can<=0?'disabled':''}>
+        Buy (${fmt(can)})
+      </button>
+    </div>`;
+  }).join('')}`;
+}
+
+function buyTerritory(name, key, currency, cost) {
+  const can = Math.floor((GS[currency]||0) / cost);
+  if (can <= 0) return toast('Not enough!','red');
+  if (name === 'Territory') {
+    GS.coal -= can * cost;
+    GS.territory += can;
+    GS.jobsPool += can * 20;
+    // Territory itself isn't generated by anything above it,
+    // so purchasing it counts toward the purchased_ pool for rental generation
+    GS.purchased_territory = (GS.purchased_territory||0) + can;
+  } else {
+    GS[currency] -= can * cost;
+    GS[key] = (GS[key]||0) + can;
+    GS['purchased_'+key] = (GS['purchased_'+key]||0) + can;
+  }
+  const _popAmount = can;
+  const _popKey = key;
+  saveState();
+  renderPage();
+  requestAnimationFrame(() => {
+    const card = document.getElementById('terr-card-' + _popKey);
+    if (card) spawnPop(_popAmount, card);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  PAGE: INVENTORY
+// ═══════════════════════════════════════════════════════
+function calcGemValue() {
+  let total = 0;
+  for (const r in GEM_TYPES) {
+    if (GS.gems?.[r]) GS.gems[r].forEach((c,i)=>{ total += c*(GEM_TYPES[r].values[i]||0); });
+  }
+  return total;
+}
+
+function renderInventory() {
+  if (!GS.upgrades?.gemFinderUnlocked) return `
+    <h1 class="page-title">Inventory</h1>
+    <div class="card" style="text-align:center;padding:24px">
+      <p style="color:var(--muted)">Buy the 'Gem Finder' upgrade to unlock.</p>
+    </div>`;
+
+  const total = totalGems();
+  const val = calcGemValue();
+
+  return `
+  <h1 class="page-title">Inventory</h1>
+  <div class="card card-row" style="margin-bottom:12px">
+    <span style="font-size:9px;color:var(--muted)">Total Value: $${val.toLocaleString()}</span>
+    <button class="btn btn-green btn-sm" onclick="sellAllGems()" ${total===0?'disabled':''}>Sell All</button>
+  </div>
+  ${Object.entries(GEM_TYPES).map(([r,data])=>{
+    const hasGems = GS.gems?.[r]?.some(c=>c>0);
+    if (!hasGems) return '';
+    return `<div class="card">
+      <div class="card-header"><span style="color:var(--accent);text-transform:capitalize">${r} Gems</span></div>
+      <div class="gem-grid">
+        ${data.names.map((n,i)=>{
+          const c = GS.gems?.[r]?.[i]||0;
+          if(!c) return '';
+          return `<div class="gem-card">
+            <div class="gem-name">${n}</div>
+            <div class="gem-val">$${data.values[i].toLocaleString()}</div>
+            <div class="gem-count">x${c}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('')}
+  ${total===0 ? '<p style="text-align:center;color:var(--muted);margin-top:20px">No gems found yet.</p>' : ''}`;
+}
+
+function sellAllGems() {
+  const val = calcGemValue();
+  GS.cash = (GS.cash||0) + val;
+  GS.gems = { common: Array(15).fill(0), rare: Array(15).fill(0), legend: Array(15).fill(0) };
+  saveState(); renderPage(); toast(`Sold gems for $${val.toLocaleString()}!`,'green');
+}
+
+// ═══════════════════════════════════════════════════════
+//  PAGE: UPGRADES
+// ═══════════════════════════════════════════════════════
+function renderUpgrades() {
+  const upg = GS.upgrades || {};
+  const upgrades = [
+    {
+      name:'Hire Efficiency', level:upg.hireLevel||0,
+      cost:upg.hireCost||500, currency:'cash',
+      desc:'Reduces cost to hire workers',
+      canAfford:()=>(GS.cash||0)>=(upg.hireCost||500)
+    },
+    {
+      name:'Miner Power', level:upg.minerMultLevel||0,
+      cost:upg.minerMultCost||1000, currency:'cash',
+      desc:'Doubles miner output',
+      canAfford:()=>(GS.cash||0)>=(upg.minerMultCost||1000)
+    },
+    {
+      name:'Storage', level:upg.storageLevel||0,
+      cost:upg.storageCost||100, currency:'cash',
+      desc:'Doubles gem storage cap',
+      canAfford:()=>(GS.cash||0)>=(upg.storageCost||100)
+    },
+    {
+      name:'Gem Finder', isOneTime:true,
+      unlocked:upg.gemFinderUnlocked,
+      cost:50000, currency:'coal',
+      desc:'Supervisors find gems while mining',
+      canAfford:()=>!upg.gemFinderUnlocked&&(GS.coal||0)>=50000&&(GS.supervisors||0)>=1
+    },
+  ];
+  return `
+  <h1 class="page-title">Upgrades</h1>
+  ${upgrades.map(u=>{
+    const isUnlocked = u.isOneTime && u.unlocked;
+    return `<div class="card card-row">
+      <div style="flex:1">
+        <div class="card-row">
+          <span style="font-size:11px;color:#fff">${u.name}</span>
+          ${isUnlocked ? '<span style="font-size:9px;color:var(--green)">✓ Unlocked</span>'
+            : (!u.isOneTime ? `<span style="font-size:9px;color:var(--muted)">Lvl ${u.level}</span>` : '')}
+        </div>
+        <div class="card-label">${u.desc}</div>
+        ${!isUnlocked ? `<div class="card-label" style="margin-top:4px">Cost: ${fmt(u.cost)} ${u.currency}</div>` : ''}
+      </div>
+      ${!isUnlocked ? `<button class="btn btn-accent btn-sm" onclick="buyUpgrade('${u.name}')" ${u.canAfford()?'':'disabled'}>
+        ${u.isOneTime?'Unlock':'Upgrade'}
+      </button>` : ''}
+    </div>`;
+  }).join('')}`;
+}
+
+function buyUpgrade(name) {
+  const upg = GS.upgrades;
+  switch(name) {
+    case 'Hire Efficiency':
+      if ((GS.cash||0) < upg.hireCost) return toast('Not enough cash!','red');
+      GS.cash -= upg.hireCost; upg.hireLevel++; upg.hireCost = Math.round(upg.hireCost * 4);
+      toast('Hire Efficiency upgraded!','green'); break;
+    case 'Miner Power':
+      if ((GS.cash||0) < upg.minerMultCost) return toast('Not enough cash!','red');
+      GS.cash -= upg.minerMultCost; upg.minerMultLevel++; upg.minerMultCost = Math.round(upg.minerMultCost * 4);
+      toast('Miner Power upgraded!','green'); break;
+    case 'Storage':
+      if ((GS.cash||0) < upg.storageCost) return toast('Not enough cash!','red');
+      GS.cash -= upg.storageCost;
+      upg.storageLevel++; GS.gemStorageCap = (GS.gemStorageCap||100)*2; upg.storageCost = Math.round(upg.storageCost*4);
+      toast('Storage doubled!','green'); break;
+    case 'Gem Finder':
+      if ((GS.coal||0) < 50000 || (GS.supervisors||0) < 1) return toast('Need 50k coal + 1 supervisor!','red');
+      GS.coal -= 50000; upg.gemFinderUnlocked = true;
+      toast('Gem Finder unlocked!','green'); break;
+  }
+  saveState(); renderPage();
+}
+
+// ═══════════════════════════════════════════════════════
+//  PAGE: MINIGAME — Pixel platformer runner
+// ═══════════════════════════════════════════════════════
+function renderMiniGame() {
+  return `
+  <div id="minigame-wrap">
+    <h1 class="page-title">Miner Runner</h1>
+    <div id="minigame-hud">
+      <span>Score: <span id="mg-score">0</span></span>
+      <span>High: <span id="mg-high">${localStorage.getItem('minerHighScore')||0}</span></span>
+      <span>Gems: <span id="mg-gems">0</span></span>
+    </div>
+    <canvas id="game-canvas" width="480" height="240"></canvas>
+    <div id="minigame-controls">
+      <button class="btn btn-accent btn-sm" id="mg-start-btn" onclick="mgStart()">▶ Start</button>
+      <button class="btn btn-outline btn-sm" onclick="navigate('game')">← Back</button>
+    </div>
+    <div style="font-size:9px;color:var(--muted);text-align:center">
+      SPACE / ↑ / Tap = Jump &nbsp;|&nbsp; Collect gems to earn cash!
+    </div>
+  </div>`;
+}
+
+class MinerGameEngine {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.W = canvas.width;
+    this.H = canvas.height;
+    this.running = false;
+    this.started = false;
+    this.score = 0;
+    this.gems = 0;
+    this.speed = 3;
+    this.frame = 0;
+    this.highScore = parseInt(localStorage.getItem('minerHighScore') || '0');
+
+    // Player
+    this.player = { x: 60, y: 0, w: 16, h: 20, vy: 0, onGround: false, animFrame: 0 };
+    const groundY = this.H - 32;
+    this.player.y = groundY - this.player.h;
+
+    // Ground
+    this.groundY = groundY;
+
+    // Obstacles & collectibles
+    this.obstacles = [];
+    this.collectibles = [];
+    this.particles = [];
+    this.clouds = [{x:100,y:30,w:60},{x:280,y:50,w:80},{x:420,y:20,w:50}];
+
+    // Controls
+    this._keydown = e => {
+      if (['Space','ArrowUp'].includes(e.code)) { e.preventDefault(); this.jump(); }
+    };
+    this._touch = () => this.jump();
+    window.addEventListener('keydown', this._keydown);
+    canvas.addEventListener('click', this._touch);
+
+    this.loop();
+  }
+
+  jump() {
+    if (!this.started) { this.started = true; this.running = true; return; }
+    if (this.player.onGround) {
+      this.player.vy = -10;
+      this.player.onGround = false;
+    }
+    if (!this.running) { this.restart(); }
+  }
+
+  restart() {
+    this.score = 0; this.gems = 0; this.speed = 3; this.frame = 0;
+    this.obstacles = []; this.collectibles = []; this.particles = [];
+    this.player.y = this.groundY - this.player.h;
+    this.player.vy = 0; this.player.onGround = true;
+    this.running = true; this.started = true;
+    document.getElementById('mg-start-btn').textContent = '↺ Restart';
+  }
+
+  stop() {
+    this.running = false; this.started = false;
+    window.removeEventListener('keydown', this._keydown);
+    if (this.canvas) this.canvas.removeEventListener('click', this._touch);
+    if (this._raf) cancelAnimationFrame(this._raf);
+  }
+
+  spawnObstacle() {
+    const types = ['rock','cart','spike'];
+    const type = types[Math.floor(Math.random()*types.length)];
+    const h = type==='spike' ? 12 : type==='cart' ? 24 : 20;
+    const w = type==='cart' ? 32 : 18;
+    this.obstacles.push({ x: this.W+10, y: this.groundY - h, w, h, type });
+  }
+
+  spawnCollectible() {
+    const y = this.groundY - 40 - Math.random()*60;
+    const rarity = Math.random() < 0.05 ? 'legend' : Math.random() < 0.2 ? 'rare' : 'common';
+    const val = rarity==='legend' ? 375 : rarity==='rare' ? 38 : 2;
+    this.collectibles.push({ x: this.W+10, y, w:10, h:10, rarity, val });
+  }
+
+  update() {
+    if (!this.running) return;
+    this.frame++;
+    this.score++;
+    this.speed = 3 + Math.floor(this.frame / 300) * 0.5;
+
+    // Gravity
+    this.player.vy += 0.6;
+    this.player.y += this.player.vy;
+    if (this.player.y >= this.groundY - this.player.h) {
+      this.player.y = this.groundY - this.player.h;
+      this.player.vy = 0;
+      this.player.onGround = true;
+    } else {
+      this.player.onGround = false;
+    }
+    this.player.animFrame = this.player.onGround ? Math.floor(this.frame/6)%4 : 2;
+
+    // Clouds
+    this.clouds.forEach(c => { c.x -= 0.4; if (c.x < -c.w) c.x = this.W + 10; });
+
+    // Spawn
+    if (this.frame % Math.max(60, 120 - Math.floor(this.frame/100)) === 0) this.spawnObstacle();
+    if (this.frame % 80 === 0) this.spawnCollectible();
+
+    // Move obstacles
+    this.obstacles = this.obstacles.filter(o => {
+      o.x -= this.speed;
+      // Collision
+      if (this.rectsOverlap(this.player, o)) { this.gameOver(); return false; }
+      return o.x > -o.w;
+    });
+
+    // Move collectibles
+    this.collectibles = this.collectibles.filter(c => {
+      c.x -= this.speed;
+      if (this.rectsOverlap(this.player, c)) {
+        this.gems++;
+        GS.cash = (GS.cash||0) + c.val;
+        for (let i=0; i<6; i++) this.particles.push({
+          x:c.x+5, y:c.y+5, vx:(Math.random()-0.5)*3, vy:-Math.random()*3-1,
+          life:20, color: c.rarity==='legend'?'#FFD966':c.rarity==='rare'?'#2196f3':'#4caf50'
+        });
+        this.updateHUD();
+        return false;
+      }
+      return c.x > -c.w;
+    });
+
+    // Particles
+    this.particles = this.particles.filter(p => {
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.2; p.life--;
+      return p.life > 0;
+    });
+
+    this.updateHUD();
+  }
+
+  rectsOverlap(a, b) {
+    const pad = 3;
+    return a.x+pad < b.x+b.w && a.x+a.w-pad > b.x
+        && a.y+pad < b.y+b.h && a.y+a.h-pad > b.y;
+  }
+
+  gameOver() {
+    this.running = false;
+    if (this.score > this.highScore) {
+      this.highScore = this.score;
+      localStorage.setItem('minerHighScore', this.highScore);
+      document.getElementById('mg-high').textContent = this.highScore;
+    }
+    saveState();
+    document.getElementById('mg-start-btn').textContent = '↺ Restart';
+  }
+
+  updateHUD() {
+    const s = document.getElementById('mg-score');
+    const g = document.getElementById('mg-gems');
+    if (s) s.textContent = this.score;
+    if (g) g.textContent = this.gems;
+  }
+
+  drawMiner(x, y, frame) {
+    const ctx = this.ctx;
+    // Body
+    ctx.fillStyle = '#8B4513';
+    ctx.fillRect(x+2, y+6, 12, 10);
+    // Head
+    ctx.fillStyle = '#FFDAB9';
+    ctx.fillRect(x+3, y, 10, 8);
+    // Helmet
+    ctx.fillStyle = '#FFD700';
+    ctx.fillRect(x+2, y-2, 12, 5);
+    // Lamp
+    ctx.fillStyle = '#FFD966';
+    ctx.fillRect(x+12, y, 4, 3);
+    // Legs - animate
+    const legOff = frame % 2 === 0 ? 0 : 2;
+    ctx.fillStyle = '#4a4a6a';
+    ctx.fillRect(x+3, y+14, 4, 6+legOff);
+    ctx.fillRect(x+9, y+14, 4, 6+(2-legOff));
+    // Pickaxe
+    ctx.fillStyle = '#aaa';
+    ctx.fillRect(x+13, y+4, 5, 2);
+    ctx.fillRect(x+16, y+2, 2, 5);
+  }
+
+  drawObstacle(o) {
+    const ctx = this.ctx;
+    if (o.type === 'rock') {
+      ctx.fillStyle = '#666';
+      ctx.fillRect(o.x, o.y, o.w, o.h);
+      ctx.fillStyle = '#888';
+      ctx.fillRect(o.x+2, o.y+2, o.w-6, 4);
+    } else if (o.type === 'cart') {
+      ctx.fillStyle = '#5a3a1a';
+      ctx.fillRect(o.x, o.y, o.w, o.h-6);
+      ctx.fillStyle = '#333';
+      ctx.fillRect(o.x+2, o.y+o.h-6, 8, 6);
+      ctx.fillRect(o.x+o.w-10, o.y+o.h-6, 8, 6);
+    } else { // spike
+      ctx.fillStyle = '#888';
+      for(let i=0;i<3;i++) {
+        ctx.beginPath();
+        ctx.moveTo(o.x+i*6, o.y+o.h);
+        ctx.lineTo(o.x+i*6+3, o.y);
+        ctx.lineTo(o.x+i*6+6, o.y+o.h);
+        ctx.fill();
+      }
+    }
+  }
+
+  drawGem(c) {
+    const ctx = this.ctx;
+    const colors = { common:'#4caf50', rare:'#2196f3', legend:'#FFD966' };
+    ctx.fillStyle = colors[c.rarity];
+    ctx.fillRect(c.x+2, c.y, c.w-4, c.h);
+    ctx.fillRect(c.x, c.y+2, c.w, c.h-4);
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.fillRect(c.x+3, c.y+1, 2, 2);
+  }
+
+  draw() {
+    const ctx = this.ctx;
+    // Sky background
+    ctx.fillStyle = '#1a1a2e';
+    ctx.fillRect(0, 0, this.W, this.H);
+
+    // Stars
+    ctx.fillStyle = 'rgba(255,255,200,0.5)';
+    for(let i=0;i<20;i++) {
+      const sx = (i*73+this.frame*0.1) % this.W;
+      const sy = (i*37) % (this.groundY-20);
+      ctx.fillRect(sx,sy,1,1);
+    }
+
+    // Clouds
+    ctx.fillStyle = 'rgba(120,120,140,0.3)';
+    this.clouds.forEach(c => { ctx.fillRect(c.x, c.y, c.w, 16); ctx.fillRect(c.x+8, c.y-8, c.w-16, 12); });
+
+    // Ground
+    ctx.fillStyle = '#3d2b1f';
+    ctx.fillRect(0, this.groundY, this.W, this.H-this.groundY);
+    ctx.fillStyle = '#5a3a24';
+    for(let i=0;i<this.W;i+=16) {
+      ctx.fillRect((i + this.frame*this.speed) % this.W, this.groundY, 14, 4);
+    }
+    // Rail
+    ctx.fillStyle = '#888';
+    ctx.fillRect(0, this.groundY+4, this.W, 2);
+    for(let i=0;i<this.W;i+=24) {
+      ctx.fillStyle = '#5a3a24';
+      ctx.fillRect((i - (this.frame*this.speed)%24+this.W)%this.W, this.groundY+3, 8, 4);
+    }
+
+    // Collectibles
+    this.collectibles.forEach(c => this.drawGem(c));
+
+    // Obstacles
+    this.obstacles.forEach(o => this.drawObstacle(o));
+
+    // Miner
+    this.drawMiner(
+      Math.round(this.player.x),
+      Math.round(this.player.y),
+      this.player.onGround ? this.player.animFrame : 2
+    );
+
+    // Particles
+    this.particles.forEach(p => {
+      ctx.globalAlpha = p.life/20;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x, p.y, 3, 3);
+    });
+    ctx.globalAlpha = 1;
+
+    // Score overlay
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(0,0,this.W,20);
+    ctx.fillStyle = '#d4a373';
+    ctx.font = '8px "Press Start 2P"';
+    ctx.fillText(`SCORE: ${this.score}`, 8, 13);
+    ctx.fillStyle = '#4caf50';
+    ctx.fillText(`CASH +${this.gems}gems`, this.W/2-40, 13);
+
+    // State messages
+    if (!this.started) {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(this.W/2-90, this.H/2-20, 180, 40);
+      ctx.fillStyle = '#d4a373';
+      ctx.font = '8px "Press Start 2P"';
+      ctx.fillText('PRESS SPACE TO', this.W/2-70, this.H/2-5);
+      ctx.fillText('START!', this.W/2-25, this.H/2+10);
+    } else if (!this.running) {
+      ctx.fillStyle = 'rgba(0,0,0,0.7)';
+      ctx.fillRect(this.W/2-100, this.H/2-30, 200, 60);
+      ctx.fillStyle = '#f44336';
+      ctx.font = '10px "Press Start 2P"';
+      ctx.fillText('GAME OVER', this.W/2-50, this.H/2-10);
+      ctx.fillStyle = '#e0e0e0';
+      ctx.font = '8px "Press Start 2P"';
+      ctx.fillText('Score: '+this.score, this.W/2-38, this.H/2+8);
+      ctx.fillText('CLICK to Restart', this.W/2-66, this.H/2+24);
+    }
+  }
+
+  loop() {
+    this.update();
+    this.draw();
+    this._raf = requestAnimationFrame(() => this.loop());
+  }
+}
+
+function mgStart() {
+  if (miniGame) { miniGame.restart(); return; }
+  const canvas = document.getElementById('game-canvas');
+  if (!canvas) return;
+  miniGame = new MinerGameEngine(canvas);
+  document.getElementById('mg-start-btn').textContent = '↺ Restart';
+}
+
+// ═══════════════════════════════════════════════════════
+//  ROUTER
+// ═══════════════════════════════════════════════════════
+function renderPage() {
+  const page = document.getElementById('page');
+  let html = '';
+
+  // Stop minigame if leaving that page
+  if (currentPage !== 'minigame' && miniGame) {
+    miniGame.stop(); miniGame = null;
+  }
+
+  switch(currentPage) {
+    case 'home':
+      html = renderHome();
+      // Wire quit button after render
+      setTimeout(() => {
+        const qb = document.getElementById('quit-btn');
+        if (qb) qb.addEventListener('click', doReset);
+      }, 0);
+      break;
+    case 'game':      renderGame(); return;
+    case 'workers':   html = renderWorkers(); break;
+    case 'territory': html = renderTerritory(); break;
+    case 'inventory': html = renderInventory(); break;
+    case 'upgrades':  html = renderUpgrades(); break;
+    case 'minigame':  html = renderMiniGame(); break;
+    default:          html = '<p style="color:var(--muted);text-align:center;margin-top:40px">Page not found</p>';
+  }
+
+  page.innerHTML = html;
+
+  if (currentPage === 'minigame') {
+    // Auto-init canvas after render
+    setTimeout(() => {
+      const canvas = document.getElementById('game-canvas');
+      if (canvas && !miniGame) miniGame = new MinerGameEngine(canvas);
+    }, 50);
+  }
+}
+
+function renderGameDirect() { renderGame(); }
+
+// ═══════════════════════════════════════════════════════
+//  TUTORIAL
+// ═══════════════════════════════════════════════════════
+const TOTAL_STEPS = 5;
+let tutStep = 0;
+
+function buildTutDots() {
+  const el = document.getElementById('tutorial-dots');
+  if (!el) return;
+  el.innerHTML = Array.from({length: TOTAL_STEPS}, (_,i) =>
+    `<div class="tut-dot ${i===tutStep?'active':''}" onclick="tutGoto(${i})"></div>`
+  ).join('');
+}
+
+function tutRefresh() {
+  document.querySelectorAll('.tut-step').forEach((s,i) => s.classList.toggle('active', i===tutStep));
+  document.getElementById('tut-step-label').textContent = `${tutStep+1} / ${TOTAL_STEPS}`;
+  const prevBtn = document.getElementById('tut-prev-btn');
+  if (prevBtn) prevBtn.disabled = tutStep === 0;
+  const nextBtn = document.getElementById('tut-next-btn');
+  if (nextBtn) nextBtn.textContent = tutStep === TOTAL_STEPS-1 ? "Let's Go! ✓" : 'Next →';
+  buildTutDots();
+}
+
+function tutNext() {
+  if (tutStep < TOTAL_STEPS-1) { tutStep++; tutRefresh(); }
+  else { closeTutorial(); }
+}
+function tutPrev() { if (tutStep > 0) { tutStep--; tutRefresh(); } }
+function tutGoto(i) { tutStep = i; tutRefresh(); }
+
+function showTutorial() {
+  tutStep = 0;
+  document.getElementById('tutorial-overlay').classList.remove('hidden');
+  tutRefresh();
+}
+
+function closeTutorial() {
+  document.getElementById('tutorial-overlay').classList.add('hidden');
+  localStorage.setItem('tutorialSeen', '1');
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+buildNav('nav');
+buildNav('mobile-nav');
+renderPage();
+
+
+
+// Show tutorial on first visit
+if (!localStorage.getItem('tutorialSeen')) {
+  setTimeout(showTutorial, 600);
+}
+
+
+// Auto-refresh game dashboard every 2s while on it
+setInterval(() => {
+  if (currentPage === 'game') renderPage();
+}, 2000);
+</script>
+</body>
+</html>
